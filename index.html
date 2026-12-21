@@ -15,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=LINE+Seed+Sans+TH:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script>
     (function markHomeScreenApp() {
       const standalone = window.navigator.standalone === true ||
@@ -57,12 +58,10 @@
     }
     .header-top { display: flex; justify-content: space-between; align-items: center; }
     .user-info { display: flex; align-items: center; gap: 12px; }
-    .avatar-container { position: relative; cursor: pointer; border-radius: 50%; }
-    .avatar-container:active { transform: scale(0.95); }
+    .avatar-container { position: relative; border-radius: 50%; }
     .avatar {
       width: 46px; height: 46px; border-radius: 50%; background-color: #ccc;
       background-size: cover; background-position: center; border: 2px solid rgba(255,255,255,0.3);
-      background-image: url('https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80');
     }
     .user-text p { font-size: 13px; color: #e2e8f0; font-weight: 400; margin-bottom: 2px; display: flex; align-items: center; gap: 6px;}
     .user-text h1 { font-size: 17px; font-weight: 600; margin-top: 0; letter-spacing: -0.2px;}
@@ -105,6 +104,37 @@
     }
     .card-back { transform: rotateY(180deg); }
     .card-image { width: 100%; height: 100%; object-fit: contain; background: #fff; display: block; }
+
+    /* ===== Hologram Layer (วิธีที่ 3) ===== */
+    .card-front { position: relative; }
+    .holo-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background-image: url('images/holo-singha.png');
+      background-repeat: no-repeat;
+      background-size: 42% auto;
+      background-position: 6% 18%;
+      mix-blend-mode: screen;
+      opacity: 0.18;
+      transition: opacity .18s linear, filter .18s linear;
+      will-change: transform, opacity, filter;
+    }
+    .holo-layer.is-active {
+      opacity: 0.55;
+      filter: hue-rotate(40deg) brightness(1.4) saturate(1.5);
+    }
+    @keyframes holoIdle {
+      0%   { filter: hue-rotate(0deg)   brightness(1.1) saturate(1.2); }
+      50%  { filter: hue-rotate(35deg)  brightness(1.25) saturate(1.6); }
+      100% { filter: hue-rotate(0deg)   brightness(1.1) saturate(1.2); }
+    }
+    .holo-layer.is-idle {
+      animation: holoIdle 5.5s ease-in-out infinite;
+    }
+    /* ==================================== */
+
     .lock-overlay {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
       background: rgba(255, 255, 255, 0.22);
@@ -160,7 +190,7 @@
     .carousel-track { display: flex; align-items: flex-end; gap: 12px; width: max-content; padding: 0 10%; }
     .banner {
       flex: 0 0 auto; border-radius: 12px; overflow: hidden;
-      position: relative; height: 78px; background: #e5e7eb; cursor: pointer;
+      position: relative; height: 78px; background: #e5e7eb;
     }
     .banner-bg-img {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
@@ -181,7 +211,7 @@
     .announcement-vertical-box {
       width: 100%; height: 80px; border-radius: 12px;
       background: #f1f5f9; overflow: hidden; position: relative;
-      cursor: pointer; border: 1px solid #e2e8f0;
+      border: 1px solid #e2e8f0;
     }
     .announcement-vertical-box .banner-bg-img {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
@@ -318,15 +348,6 @@
     .expand-zoom-layer.is-zoomed { cursor: grab; }
     .expand-zoom-layer.is-zoomed:active { cursor: grabbing; }
     .expand-zoom-layer img { pointer-events: none; -webkit-user-drag: none; }
-    .reset-btn {
-      position: absolute; bottom: 15px; right: 15px;
-      width: 24px; height: 24px;
-      background: rgba(255, 255, 255, 0.4); border: 1px solid rgba(255, 255, 255, 0.6);
-      border-radius: 50%; cursor: pointer; z-index: 999; opacity: 0.6;
-      transition: all 0.2s; display: flex; justify-content: center; align-items: center;
-      color: white; font-size: 10px;
-    }
-    .reset-btn:hover, .reset-btn:active { opacity: 1; background: rgba(255, 0, 0, 0.8); border-color: red; }
     .solid-box-icon { stroke: none !important; }
     .app-page {
       display: none; flex-direction: column; flex: 1; min-height: 0;
@@ -454,7 +475,7 @@
     .my-qr-list { color: #303790; font-size: 16px; font-weight: 600; margin-bottom: auto; }
     .my-qr-btn {
       width: 100%; max-width: 340px; background: #303790; color: white;
-      border: none; padding: 15px; border-radius: 30px; font-size: 16px; 
+      border: none; padding: 15px; border-radius: 30px; font-size: 16px;
       font-weight: 600; margin-bottom: 20px; cursor: pointer; font-family: inherit;
     }
     .icon-pink { background: #f6eef0; color: #a8403f; }
@@ -472,10 +493,6 @@
     .history-status { font-size: 14px; color: #4cc38a; font-weight: 500; }
     .history-card-desc { font-size: 15px; color: #222; line-height: 1.5; }
 
-
-    /* =========================================
-       หน้าบริการ: ตรวจสอบคำขอ / การรับรองเอกสาร / การแจ้งย้ายที่อยู่
-       ========================================= */
     .svc-content { align-items: stretch !important; padding: 28px 16px 24px 16px !important; color: #222; }
     .svc-heading { text-align: center; font-size: 17px; color: #222; margin-bottom: 18px; font-weight: 500; }
     .svc-user { display: flex; align-items: center; justify-content: center; gap: 22px; margin-bottom: 22px; }
@@ -517,7 +534,6 @@
       box-shadow: 0 4px 10px rgba(0,0,0,0.18); cursor: pointer;
     }
     .id-info-modal.active ~ .svc-fab { display: none; }
-    /* หน้าแจ้งย้าย */
     .mv-card { background: #fff; border-radius: 4px; box-shadow: 0 1px 6px rgba(0,0,0,0.25); padding: 18px 18px 22px; margin-top: 18px; }
     .mv-banner { background: #303790; color: #fff; text-align: center; font-size: 22px; padding: 18px 10px; margin: 0 -2px 18px; }
     .mv-label { color: #303790; font-size: 17px; margin-bottom: 10px; }
@@ -549,9 +565,6 @@
     .mv-cover .ttl { font-size: 22px; margin-bottom: 38px; }
     .mv-cover .org { display: flex; justify-content: space-around; font-size: 15px; }
 
-    /* =========================================
-       🌟 สไตล์หน้าต่าง "ข้อมูลบัตร" (ID Info Modal)
-       ========================================= */
     .id-info-modal {
       position: fixed; inset: 0; background: #303790; z-index: 600;
       display: none; flex-direction: column; overflow: hidden;
@@ -568,8 +581,6 @@
       color: white; font-size: 20px; border: none; cursor: pointer;
     }
     .id-info-title { flex: 1; text-align: center; color: white; font-size: 18px; font-weight: 600; padding-right: 44px; }
-    
-    /* ปรับส่วน Content ให้ขอบขาวอยู่ใต้ Header */
     .id-info-content {
       padding: 24px 20px 40px 20px; display: flex; flex-direction: column; align-items: center;
       background: #fff; border-radius: 32px 32px 0 0; margin-top: 0;
@@ -579,58 +590,8 @@
       position: relative; z-index: 5;
     }
     .id-info-content > * { flex-shrink: 0; }
-    
-    .id-info-photo-wrapper {
-      width: 100%; max-width: 280px; aspect-ratio: 3 / 4;
-      border-radius: 12px; background: #f1f5f9;
-      display: flex; flex-direction: column; justify-content: center; align-items: center;
-      cursor: pointer; overflow: hidden; margin-bottom: 16px; position: relative;
-    }
-    .id-info-photo-wrapper img { width: 100%; height: 100%; object-fit: cover; display: none; }
-    .id-info-photo-wrapper .placeholder-text { color: #94a3b8; font-size: 14px; text-align: center; padding: 20px; }
     .id-info-label { font-size: 12px; color: #888; margin-bottom: 4px; display: block; text-align: center; }
-    .id-info-name-box {
-      background: #f1f5f9; border-radius: 12px; padding: 16px;
-      width: 100%; text-align: center; margin-bottom: 16px;
-    }
-    .id-info-field { width: 100%; margin-bottom: 12px; }
-    .id-info-field label { font-size: 13px; font-weight: 600; color: #333; display: block; margin-bottom: 4px; }
-    .id-info-input {
-      width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0;
-      border-radius: 8px; font-size: 14px; font-family: inherit;
-      background: #f8fafc; color: #222; outline: none;
-    }
-    .id-info-input:focus { border-color: #303790; background: #fff; }
-    .id-info-input:disabled { background: #e2e8f0; color: #555; cursor: not-allowed; }
-    .id-info-actions {
-      width: 100%; display: flex; flex-direction: column; gap: 10px;
-      margin-top: 10px; padding-bottom: 40px;
-    }
-    .id-info-btn {
-      width: 100%; padding: 14px; border-radius: 30px; font-size: 16px;
-      font-weight: 600; font-family: inherit; border: none; cursor: pointer;
-    }
-    .id-info-btn-primary { background: #303790; color: white; }
-    .id-info-btn-primary:active { background: #1a1c8f; }
-    .id-info-btn.hidden { display: none !important; }
-    .id-info-row { display: flex; gap: 10px; width: 100%; }
-    .id-info-row .id-info-field { flex: 1; }
 
-    /* ปุ่มเคลียร์ข้อมูล (ซ่อนแบบเนียนๆ มุมขวาล่าง) */
-    .id-info-clear-btn {
-      position: absolute; bottom: 15px; right: 15px;
-      width: 24px; height: 24px;
-      background: rgba(255, 255, 255, 0.4); border: 1px solid rgba(255, 255, 255, 0.6);
-      border-radius: 50%; cursor: pointer; z-index: 999; opacity: 0.6;
-      transition: all 0.2s; display: flex; justify-content: center; align-items: center;
-      color: white; font-size: 10px;
-    }
-    .id-info-clear-btn:hover, .id-info-clear-btn:active {
-      opacity: 1; background: rgba(255, 0, 0, 0.8); border-color: red;
-    }
-    .id-info-clear-btn.hidden { display: none !important; }
-
-    /* โหมดแสดงผล (View Mode) */
     .id-info-view-photo {
       width: 100%; max-width: 280px; aspect-ratio: 3 / 4;
       border-radius: 12px; background: #f8fafc;
@@ -642,8 +603,6 @@
       font-size: 22px; font-weight: 600; color: #222;
       letter-spacing: 1px; margin-bottom: 20px;
     }
-
-    /* กล่องข้อมูลรวม (View Mode) */
     .id-info-view-details-box {
       background: #f1f5f9;
       border-radius: 12px;
@@ -657,52 +616,70 @@
     .id-info-view-details-box .id-info-view-name-en {
       font-size: 15px; color: #555; margin-bottom: 16px; text-align: center;
     }
-    .id-info-view-details-box .id-info-view-field {
-      margin-bottom: 14px;
+    .id-info-view-details-box .id-info-view-field { margin-bottom: 14px; }
+    .id-info-view-details-box .id-info-view-field:last-child { margin-bottom: 0; }
+    .id-info-view-details-box .id-info-view-label { font-size: 13px; font-weight: 600; color: #333; margin-bottom: 2px; }
+    .id-info-view-details-box .id-info-view-value { font-size: 15px; color: #222; line-height: 1.5; }
+    .id-info-view-details-box .id-info-view-row { display: flex; gap: 16px; width: 100%; }
+    .id-info-view-details-box .id-info-view-row .id-info-view-field { flex: 1; }
+
+    .ocr-bar { width: 100%; display: flex; gap: 10px; margin-bottom: 14px; }
+    .ocr-btn {
+      flex: 1; padding: 12px 14px; border-radius: 30px; font-family: inherit;
+      font-size: 14px; font-weight: 600; cursor: pointer; border: none;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
     }
-    .id-info-view-details-box .id-info-view-field:last-child {
-      margin-bottom: 0;
+    .ocr-btn-primary { background: #303790; color: #fff; }
+    .ocr-btn-primary:disabled { background: #b9bbd6; cursor: not-allowed; }
+    .ocr-btn-ghost { background: #eef1f5; color: #303790; flex: 0 0 auto; padding: 12px 16px; }
+    .ocr-status {
+      width: 100%; background: #fff6e3; border-radius: 8px; padding: 10px 12px;
+      font-size: 13px; color: #7a5b12; margin-bottom: 14px; display: none;
+      align-items: center; gap: 8px;
     }
-    .id-info-view-details-box .id-info-view-label {
-      font-size: 13px; font-weight: 600; color: #333; margin-bottom: 2px;
+    .ocr-status.show { display: flex; }
+    .ocr-status.error { background: #ffebee; color: #b71c1c; }
+    .ocr-raw {
+      width: 100%; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px;
+      padding: 10px 12px; font-size: 12px; color: #475569; white-space: pre-wrap;
+      max-height: 140px; overflow-y: auto; margin-bottom: 14px; display: none;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
     }
-    .id-info-view-details-box .id-info-view-value {
-      font-size: 15px; color: #222; line-height: 1.5;
+    .ocr-raw.show { display: block; }
+    .ocr-edit-hint { width: 100%; font-size: 12px; color: #888; text-align: center; margin: 10px 0 4px; }
+    .hidden { display: none !important; }
+
+    .id-info-field { width: 100%; margin-bottom: 12px; }
+    .id-info-field label { font-size: 13px; font-weight: 600; color: #333; display: block; margin-bottom: 4px; }
+    .id-info-input {
+      width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0;
+      border-radius: 8px; font-size: 14px; font-family: inherit;
+      background: #f8fafc; color: #222; outline: none;
     }
-    .id-info-view-details-box .id-info-view-row {
-      display: flex; gap: 16px; width: 100%;
+    .id-info-input:focus { border-color: #303790; background: #fff; }
+    .id-info-row { display: flex; gap: 10px; width: 100%; }
+    .id-info-row .id-info-field { flex: 1; }
+    .id-info-actions { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .id-info-btn {
+      width: 100%; padding: 14px; border-radius: 30px; font-size: 16px;
+      font-weight: 600; font-family: inherit; border: none; cursor: pointer;
     }
-    .id-info-view-details-box .id-info-view-row .id-info-view-field {
-      flex: 1;
-    }
+    .id-info-btn-primary { background: #303790; color: white; }
   </style>
 </head>
 <body>
   <div id="privacy-screen" aria-hidden="true"></div>
 
-  <input type="file" id="uploadBanner1" accept="image/*" onchange="handleImageUpload(event, 'banner1')">
-  <input type="file" id="uploadBanner2" accept="image/*" onchange="handleImageUpload(event, 'banner2')">
-  <input type="file" id="uploadAnn1" accept="image/*" onchange="handleImageUpload(event, 'ann1')">
-  <input type="file" id="uploadAnn2" accept="image/*" onchange="handleImageUpload(event, 'ann2')">
-  <input type="file" id="uploadAnn3" accept="image/*" onchange="handleImageUpload(event, 'ann3')">
-  <input type="file" id="uploadAnn4" accept="image/*" onchange="handleImageUpload(event, 'ann4')">
-  <input type="file" id="uploadAnn5" accept="image/*" onchange="handleImageUpload(event, 'ann5')">
-  <input type="file" id="uploadAvatar" accept="image/*" onchange="handleImageUpload(event, 'avatar')">
-  <input type="file" id="uploadIdFront" accept="image/*" onchange="handleImageUpload(event, 'front')">
-  <input type="file" id="uploadIdBack" accept="image/*" onchange="handleImageUpload(event, 'back')">
-  <input type="file" id="uploadInfoPhoto" accept="image/*" onchange="handleInfoPhotoUpload(event)">
-
   <div class="app-container">
-    <button class="reset-btn" onclick="resetImages()" title="ล้างรูปภาพทั้งหมด"><i class="fa-solid fa-trash-can"></i></button>
     <header>
       <div class="header-top">
         <div class="user-info">
-          <div class="avatar-container" onclick="document.getElementById('uploadAvatar').click()">
+          <div class="avatar-container">
             <div class="avatar" id="avatarImg"></div>
           </div>
           <div class="user-text">
             <p>สวัสดี <span class="online-badge">ONLINE</span></p>
-            <h1>คุณ ❌❌❌❌❌❌❌❌</h1>
+            <h1>คุณ ❌❌❌❌❌❌❌</h1>
           </div>
         </div>
         <div class="header-icons">
@@ -717,11 +694,8 @@
         <div class="card-wrapper" id="cardWrapper">
           <div class="card-inner" id="myIdCard" onclick="handleCardClick(event)">
             <div class="card-front">
-              <img src="" alt="Front ID" class="card-image" id="idFrontImg" style="background: #e2e8f0; display: none;">
-              <div id="frontUploadPrompt" style="position: absolute; top:0; left:0; width:100%; height:100%; display:flex; flex-direction:column; justify-content:center; align-items:center; background: #f1f5f9; color:#64748b;">
-                <i class="fa-solid fa-image" style="font-size: 30px; margin-bottom: 10px;"></i>
-                <p style="font-size: 14px;">คลิกเพื่ออัปโหลดรูปบัตรด้านหน้า</p>
-              </div>
+              <img src="" alt="Front ID" class="card-image" id="idFrontImg" style="display: none;">
+              <div class="holo-layer" id="holoLayer"></div>
               <div class="lock-overlay" id="lockScreen" onclick="showPinModal(event)">
                 <svg class="lock-icon-svg" viewBox="0 0 24 24">
                   <path d="M17 8V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2h-1zM9 6a3 3 0 0 1 6 0v2H9V6zm3 8a2 2 0 1 1 0-4 2 2 0 0 1 0 4z" />
@@ -730,11 +704,7 @@
               </div>
             </div>
             <div class="card-back">
-              <img src="" alt="Back ID" class="card-image" id="idBackImg" style="background: #e2e8f0; display: none;">
-              <div id="backUploadPrompt" style="position: absolute; top:0; left:0; width:100%; height:100%; display:flex; flex-direction:column; justify-content:center; align-items:center; background: #f1f5f9; color:#64748b;">
-                <i class="fa-solid fa-image" style="font-size: 30px; margin-bottom: 10px;"></i>
-                <p style="font-size: 14px;">คลิกเพื่ออัปโหลดรูปบัตรด้านหลัง</p>
-              </div>
+              <img src="" alt="Back ID" class="card-image" id="idBackImg" style="display: none;">
             </div>
           </div>
         </div>
@@ -805,11 +775,11 @@
 
         <div class="carousel-wrapper" id="bannerCarousel">
           <div class="carousel-track" id="carouselTrack">
-            <div class="banner" id="banner1" style="height: 87px;" onclick="document.getElementById('uploadBanner1').click()">
+            <div class="banner" id="banner1" style="height: 87px;">
               <div class="banner-placeholder" id="bannerBg1"><i class="fa-solid fa-image"></i></div>
               <img src="" alt="Banner 1" class="banner-bg-img" id="bannerImg1" style="display: none;">
             </div>
-            <div class="banner" id="banner2" onclick="document.getElementById('uploadBanner2').click()">
+            <div class="banner" id="banner2">
               <div class="banner-placeholder" id="bannerBg2"><i class="fa-solid fa-image"></i></div>
               <img src="" alt="Banner 2" class="banner-bg-img" id="bannerImg2" style="display: none;">
             </div>
@@ -827,23 +797,23 @@
         </div>
 
         <div class="announcement-vertical-list">
-          <div class="announcement-vertical-box" onclick="document.getElementById('uploadAnn1').click()">
+          <div class="announcement-vertical-box">
             <div class="banner-placeholder" id="annBg1"><i class="fa-solid fa-image"></i></div>
             <img src="" alt="Announce 1" class="banner-bg-img" id="annImg1" style="display: none;">
           </div>
-          <div class="announcement-vertical-box" onclick="document.getElementById('uploadAnn2').click()">
+          <div class="announcement-vertical-box">
             <div class="banner-placeholder" id="annBg2"><i class="fa-solid fa-image"></i></div>
             <img src="" alt="Announce 2" class="banner-bg-img" id="annImg2" style="display: none;">
           </div>
-          <div class="announcement-vertical-box" onclick="document.getElementById('uploadAnn3').click()">
+          <div class="announcement-vertical-box">
             <div class="banner-placeholder" id="annBg3"><i class="fa-solid fa-image"></i></div>
             <img src="" alt="Announce 3" class="banner-bg-img" id="annImg3" style="display: none;">
           </div>
-          <div class="announcement-vertical-box" onclick="document.getElementById('uploadAnn4').click()">
+          <div class="announcement-vertical-box">
             <div class="banner-placeholder" id="annBg4"><i class="fa-solid fa-image"></i></div>
             <img src="" alt="Announce 4" class="banner-bg-img" id="annImg4" style="display: none;">
           </div>
-          <div class="announcement-vertical-box" onclick="document.getElementById('uploadAnn5').click()">
+          <div class="announcement-vertical-box">
             <div class="banner-placeholder" id="annBg5"><i class="fa-solid fa-image"></i></div>
             <img src="" alt="Announce 5" class="banner-bg-img" id="annImg5" style="display: none;">
           </div>
@@ -931,92 +901,90 @@
     </div>
 
     <div id="page-settings" class="app-page">
-        <div class="settings-header">
-          <h1>การตั้งค่า</h1>
+      <div class="settings-header"><h1>การตั้งค่า</h1></div>
+      <div class="settings-content">
+        <div class="settings-subtitle">ปรับแต่งฟังก์ชันของแอปพลิเคชัน</div>
+        <div class="settings-desc">จัดการรหัสผ่าน การเข้าถึง ปรับแต่งสิทธิ์</div>
+        <div class="settings-group">
+          <div class="settings-item">
+            <div class="settings-icon icon-green"><i class="fa-solid fa-lock"></i></div>
+            <div class="settings-text">
+              <h3>เปลี่ยนรหัสผ่าน</h3>
+              <p>เปลี่ยนรหัสผ่านในรูปแบบ PIN</p>
+            </div>
+          </div>
         </div>
-        <div class="settings-content">
-          <div class="settings-subtitle">ปรับแต่งฟังก์ชันของแอปพลิเคชัน</div>
-          <div class="settings-desc">จัดการรหัสผ่าน การเข้าถึง ปรับแต่งสิทธิ์</div>
-          <div class="settings-group">
-            <div class="settings-item">
-              <div class="settings-icon icon-green"><i class="fa-solid fa-lock"></i></div>
-              <div class="settings-text">
-                <h3>เปลี่ยนรหัสผ่าน</h3>
-                <p>เปลี่ยนรหัสผ่านในรูปแบบ PIN</p>
-              </div>
+        <div class="settings-group">
+          <div class="settings-item">
+            <div class="settings-icon icon-purple"><i class="fa-solid fa-fingerprint"></i></div>
+            <div class="settings-text">
+              <h3>ใช้งานด้วยอัตลักษณ์บุคคล</h3>
+              <p>การเข้าถึงด้วยอัตลักษณ์ เช่น ลายนิ้วมือ ใบหน้า</p>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="settings-item">
+            <div class="settings-icon icon-purple"><i class="fa-solid fa-bell"></i></div>
+            <div class="settings-text">
+              <h3>การแจ้งเตือน</h3>
+              <p>รายละเอียดอื่น ๆ ของ แอปพลิเคชัน ThaID</p>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="settings-item">
+            <div class="settings-icon icon-blue"><i class="fa-solid fa-clock-rotate-left"></i></div>
+            <div class="settings-text">
+              <h3>ประวัติการลงทะเบียน</h3>
+              <p>ประวัติการลงทะเบียนในอุปกรณ์ที่ผ่านมา</p>
             </div>
           </div>
-          <div class="settings-group">
-            <div class="settings-item">
-              <div class="settings-icon icon-purple"><i class="fa-solid fa-fingerprint"></i></div>
-              <div class="settings-text">
-                <h3>ใช้งานด้วยอัตลักษณ์บุคคล</h3>
-                <p>การเข้าถึงด้วยอัตลักษณ์ เช่น ลายนิ้วมือ ใบหน้า</p>
-              </div>
-              <label class="toggle-switch">
-                <input type="checkbox">
-                <span class="slider"></span>
-              </label>
-            </div>
-            <div class="settings-item">
-              <div class="settings-icon icon-purple"><i class="fa-solid fa-bell"></i></div>
-              <div class="settings-text">
-                <h3>การแจ้งเตือน</h3>
-                <p>รายละเอียดอื่น ๆ ของ แอปพลิเคชัน ThaID</p>
-              </div>
-              <label class="toggle-switch">
-                <input type="checkbox" checked>
-                <span class="slider"></span>
-              </label>
-            </div>
-            <div class="settings-item">
-              <div class="settings-icon icon-blue"><i class="fa-solid fa-clock-rotate-left"></i></div>
-              <div class="settings-text">
-                <h3>ประวัติการลงทะเบียน</h3>
-                <p>ประวัติการลงทะเบียนในอุปกรณ์ที่ผ่านมา</p>
-              </div>
+        </div>
+        <div class="settings-group">
+          <div class="settings-item">
+            <div class="settings-icon icon-blue"><i class="fa-solid fa-circle-info"></i></div>
+            <div class="settings-text">
+              <h3>เกี่ยวกับ</h3>
+              <p>เวอร์ชัน 3.2.2 (320202)</p>
             </div>
           </div>
-          <div class="settings-group">
-            <div class="settings-item">
-              <div class="settings-icon icon-blue"><i class="fa-solid fa-circle-info"></i></div>
-              <div class="settings-text">
-                <h3>เกี่ยวกับ</h3>
-                <p>เวอร์ชัน 3.2.2 (320202)</p>
-              </div>
-            </div>
-            <div class="settings-item">
-              <div class="settings-icon icon-blue"><i class="fa-solid fa-mobile-screen-button"></i></div>
-              <div class="settings-text">
-                <h3>ย้ายอุปกรณ์</h3>
-                <p>แสดง QR Code สำหรับย้ายไปยังอุปกรณ์ใหม่</p>
-              </div>
-            </div>
-            <div class="settings-item">
-              <div class="settings-icon icon-blue"><i class="fa-solid fa-certificate"></i></div>
-              <div class="settings-text">
-                <h3>จัดการ Trust Application</h3>
-                <p>ให้สิทธิการเข้าถึงโดยไม่ยืนยันตัวตนเพิ่มเติม</p>
-              </div>
+          <div class="settings-item">
+            <div class="settings-icon icon-blue"><i class="fa-solid fa-mobile-screen-button"></i></div>
+            <div class="settings-text">
+              <h3>ย้ายอุปกรณ์</h3>
+              <p>แสดง QR Code สำหรับย้ายไปยังอุปกรณ์ใหม่</p>
             </div>
           </div>
-          <div class="settings-group">
-            <div class="settings-item text-red">
-              <div class="settings-icon icon-red"><i class="fa-solid fa-circle-xmark"></i></div>
-              <div class="settings-text">
-                <h3>ยกเลิกการใช้งาน</h3>
-                <p>ยกเลิกการใช้งาน แอปพลิเคชัน ThaID</p>
-              </div>
+          <div class="settings-item">
+            <div class="settings-icon icon-blue"><i class="fa-solid fa-certificate"></i></div>
+            <div class="settings-text">
+              <h3>จัดการ Trust Application</h3>
+              <p>ให้สิทธิการเข้าถึงโดยไม่ยืนยันตัวตนเพิ่มเติม</p>
             </div>
-            <div class="settings-item">
-              <div class="settings-icon icon-grey"><i class="fa-solid fa-arrow-right-from-bracket"></i></div>
-              <div class="settings-text">
-                <h3>ออกจากระบบ</h3>
-              </div>
+          </div>
+        </div>
+        <div class="settings-group">
+          <div class="settings-item text-red">
+            <div class="settings-icon icon-red"><i class="fa-solid fa-circle-xmark"></i></div>
+            <div class="settings-text">
+              <h3>ยกเลิกการใช้งาน</h3>
+              <p>ยกเลิกการใช้งาน แอปพลิเคชัน ThaID</p>
+            </div>
+          </div>
+          <div class="settings-item">
+            <div class="settings-icon icon-grey"><i class="fa-solid fa-arrow-right-from-bracket"></i></div>
+            <div class="settings-text">
+              <h3>ออกจากระบบ</h3>
             </div>
           </div>
         </div>
       </div>
+    </div>
 
     <div class="bottom-nav">
       <div class="chat-fab" onclick="alert('เปิดแชทสอบถามเจ้าหน้าที่')">
@@ -1243,52 +1211,24 @@
     </div>
     <div class="id-info-content">
 
-      <div id="idInfoEditMode" style="width:100%; display:flex; flex-direction:column; align-items:center;">
-        <div class="id-info-label">รูปหน้าบัตร</div>
-        <div class="id-info-label" style="font-size:11px; color:#aaa; margin-bottom:8px;">รูปหน้าบัตรประจำตัวประชาชน</div>
-        <div class="id-info-photo-wrapper" onclick="document.getElementById('uploadInfoPhoto').click()">
-          <img id="idInfoPhotoPreview" src="" alt="Info Photo">
-          <div class="placeholder-text" id="idInfoPhotoPlaceholder">คลิกเพื่ออัปโหลดรูป</div>
+      <div id="ocrHeader">
+        <div class="ocr-bar">
+          <button class="ocr-btn ocr-btn-primary" id="btnOcr" onclick="runOcrFromIdCard()">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span id="btnOcrLabel">อ่านข้อมูลจากรูปบัตร</span>
+          </button>
+          <button class="ocr-btn ocr-btn-ghost" id="btnOcrEdit" onclick="toggleOcrEditMode()" title="แก้ไขข้อมูล">
+            <i class="fa-solid fa-pen"></i>
+          </button>
         </div>
-
-        <div class="id-info-field" style="margin-top: 12px;">
-          <label class="id-info-label">เลขประจำตัวประชาชน</label>
-          <input type="text" class="id-info-input" id="infoCitizenId" placeholder="1-0000-00000-00-0" maxlength="17" style="text-align:center; font-size:18px; font-weight:600;">
+        <div class="ocr-status" id="ocrStatus">
+          <i class="fa-solid fa-circle-info"></i>
+          <span id="ocrStatusText">พร้อมอ่านข้อมูล</span>
         </div>
-
-        <div class="id-info-name-box">
-          <input type="text" class="id-info-input" id="infoNameTh" placeholder="ชื่อ-นามสกุล (ภาษาไทย)" style="text-align:center; font-size:18px; font-weight:700; color:#303790; margin-bottom:8px; background:transparent; border:none;">
-          <input type="text" class="id-info-input" id="infoNameEn" placeholder="ชื่อ-นามสกุล (ภาษาอังกฤษ)" style="text-align:center; font-size:14px; color:#555; background:transparent; border:none;">
-        </div>
-
-        <div class="id-info-field">
-          <label>ที่อยู่</label>
-          <textarea class="id-info-input" id="infoAddress" placeholder="บ้านเลขที่, หมู่, ตำบล, อำเภอ, จังหวัด" rows="2" style="resize:none;"></textarea>
-        </div>
-
-        <div class="id-info-row">
-          <div class="id-info-field">
-            <label>เกิดวันที่</label>
-            <input type="text" class="id-info-input" id="infoBirthDate" placeholder="วว.ดด.ปปปป">
-          </div>
-        </div>
-        <div class="id-info-row">
-          <div class="id-info-field">
-            <label>วันที่ออกบัตร</label>
-            <input type="text" class="id-info-input" id="infoIssueDate" placeholder="วว.ดด.ปปปป">
-          </div>
-          <div class="id-info-field">
-            <label>วันบัตรหมดอายุ</label>
-            <input type="text" class="id-info-input" id="infoExpiryDate" placeholder="วว.ดด.ปปปป">
-          </div>
-        </div>
-
-        <div class="id-info-actions">
-          <button class="id-info-btn id-info-btn-primary" id="btnConfirmInfo" onclick="confirmIdInfo()">ยืนยันข้อมูล</button>
-        </div>
+        <div class="ocr-raw" id="ocrRaw"></div>
       </div>
 
-      <div id="idInfoViewMode" style="width:100%; display:none; flex-direction:column; align-items:center;">
+      <div id="idInfoViewMode" style="width:100%; display:flex; flex-direction:column; align-items:center;">
         <div class="id-info-view-photo" id="viewPhotoWrapper">
           <img id="viewPhoto" src="" alt="View Photo" style="display:none;">
           <div class="view-placeholder" id="viewPhotoPlaceholder"><i class="fa-solid fa-id-card" style="font-size:48px; color:#cbd5e1;"></i></div>
@@ -1322,13 +1262,49 @@
             </div>
           </div>
         </div>
+        <div class="ocr-edit-hint" id="ocrEditHint">กดปุ่มดินสอเพื่อแก้ไขข้อความ</div>
+      </div>
+
+      <div id="idInfoEditMode" style="width:100%; display:none; flex-direction:column; align-items:center;">
+        <div class="id-info-field">
+          <label class="id-info-label">เลขประจำตัวประชาชน</label>
+          <input type="text" class="id-info-input" id="editCitizenId" placeholder="1-0000-00000-00-0" maxlength="17" style="text-align:center; font-size:18px; font-weight:600;">
+        </div>
+        <div class="id-info-field">
+          <label class="id-info-label">ชื่อ-นามสกุล (ไทย)</label>
+          <input type="text" class="id-info-input" id="editNameTh" placeholder="ชื่อ นามสกุล">
+        </div>
+        <div class="id-info-field">
+          <label class="id-info-label">ชื่อ-นามสกุล (อังกฤษ)</label>
+          <input type="text" class="id-info-input" id="editNameEn" placeholder="Firstname Lastname">
+        </div>
+        <div class="id-info-field">
+          <label class="id-info-label">ที่อยู่</label>
+          <textarea class="id-info-input" id="editAddress" rows="2" style="resize:none;"></textarea>
+        </div>
+        <div class="id-info-row">
+          <div class="id-info-field" style="flex:1;">
+            <label class="id-info-label">เกิดวันที่</label>
+            <input type="text" class="id-info-input" id="editBirthDate" placeholder="วว.ดด.ปปปป">
+          </div>
+        </div>
+        <div class="id-info-row">
+          <div class="id-info-field" style="flex:1;">
+            <label class="id-info-label">วันที่ออกบัตร</label>
+            <input type="text" class="id-info-input" id="editIssueDate" placeholder="วว.ดด.ปปปป">
+          </div>
+          <div class="id-info-field" style="flex:1;">
+            <label class="id-info-label">วันบัตรหมดอายุ</label>
+            <input type="text" class="id-info-input" id="editExpiryDate" placeholder="วว.ดด.ปปปป">
+          </div>
+        </div>
+        <div class="id-info-actions">
+          <button class="id-info-btn id-info-btn-primary" onclick="saveOcrEdit()">บันทึก</button>
+          <button class="id-info-btn" style="background:#eef1f5;color:#303790;" onclick="toggleOcrEditMode()">ยกเลิก</button>
+        </div>
       </div>
 
     </div>
-
-    <button class="id-info-clear-btn hidden" id="btnClearInfo" onclick="clearIdInfo()" title="ลบข้อมูลบัตร">
-      <i class="fa-solid fa-trash-can"></i>
-    </button>
   </div>
 
   <script>
@@ -1415,6 +1391,34 @@
       window.addEventListener('orientationchange', () => setTimeout(apply, 120));
     })();
 
+    /* ===== path รูปทั้งหมดอยู่ในโฟลเดอร์ images/ ===== */
+    const HARDCODED_IMAGES = {
+      avatar:  'images/avatar.jpg',
+      front:   'images/id-front.jpg',
+      back:    'images/id-back.jpg',
+      banner1: 'images/banner1.jpg',
+      banner2: 'images/banner2.jpg',
+      ann1:    'images/ann1.jpg',
+      ann2:    'images/ann2.jpg',
+      ann3:    'images/ann3.jpg',
+      ann4:    'images/ann4.jpg',
+      ann5:    'images/ann5.jpg'
+    };
+
+    const HARDCODED_ID_INFO = {
+      citizenId:  '',
+      nameTh:     '',
+      nameEn:     '',
+      address:    '',
+      birthDate:  '',
+      issueDate:  '',
+      expiryDate: '',
+      photo:      ''
+    };
+
+    let currentIdInfo = { ...HARDCODED_ID_INFO };
+    let isIdInfoConfirmed = false;
+
     let autoSlideInterval;
     let userTouching = false;
     let isJumping = false;
@@ -1432,12 +1436,10 @@
       cloneLast.id = 'bannerCloneBefore';
       cloneLast.querySelector('.banner-bg-img').id = 'bannerImgCloneBefore';
       cloneLast.querySelector('.banner-placeholder').id = 'bannerBgCloneBefore';
-      cloneLast.removeAttribute('onclick');
       const cloneFirst = first.cloneNode(true);
       cloneFirst.id = 'bannerCloneAfter';
       cloneFirst.querySelector('.banner-bg-img').id = 'bannerImgCloneAfter';
       cloneFirst.querySelector('.banner-placeholder').id = 'bannerBgCloneAfter';
-      cloneFirst.removeAttribute('onclick');
       carouselTrack.insertBefore(cloneLast, first);
       carouselTrack.appendChild(cloneFirst);
     }
@@ -1526,14 +1528,51 @@
     let isUnlocked = false;
     let hasFrontImage = false;
     let hasBackImage = false;
-    let isIdInfoConfirmed = false;
+
+    function applyHardcodedImages() {
+      document.getElementById('avatarImg').style.backgroundImage =
+        "url('" + HARDCODED_IMAGES.avatar + "')";
+
+      const front = document.getElementById('idFrontImg');
+      front.src = HARDCODED_IMAGES.front;
+      front.style.display = 'block';
+      hasFrontImage = true;
+
+      const back = document.getElementById('idBackImg');
+      back.src = HARDCODED_IMAGES.back;
+      back.style.display = 'block';
+      hasBackImage = true;
+
+      setSlotImage('banner1', HARDCODED_IMAGES.banner1);
+      setSlotImage('banner2', HARDCODED_IMAGES.banner2);
+      setSlotImage('ann1', HARDCODED_IMAGES.ann1);
+      setSlotImage('ann2', HARDCODED_IMAGES.ann2);
+      setSlotImage('ann3', HARDCODED_IMAGES.ann3);
+      setSlotImage('ann4', HARDCODED_IMAGES.ann4);
+      setSlotImage('ann5', HARDCODED_IMAGES.ann5);
+
+      syncClones();
+    }
+
+    function setSlotImage(type, url) {
+      const prefix = type.startsWith('banner') ? 'banner' : 'ann';
+      const n = type.slice(-1);
+      const img = document.getElementById(prefix + 'Img' + n);
+      const bg = document.getElementById(prefix + 'Bg' + n);
+      if (!img || !bg) return;
+      img.src = url;
+      img.style.display = 'block';
+      bg.style.display = 'none';
+    }
 
     window.onload = function() {
       updateBannerWidths();
       setupLoop();
       updateBannerWidths();
-      loadImagesFromStorage();
-      loadIdInfoFromStorage();
+      applyHardcodedImages();
+      // ✅ หน้า "ข้อมูลบัตร" ใช้ avatar
+      currentIdInfo.photo = HARDCODED_IMAGES.avatar;
+      renderViewMode();
       setTimeout(() => { jumpTo(1); startAutoSlide(); }, 200);
       window.addEventListener('resize', () => {
         updateBannerWidths();
@@ -1560,26 +1599,11 @@
     function openIdInfoModal() {
       document.getElementById('idInfoModal').classList.add('active');
       setChromeColor('#303790');
-      const saved = getSavedIdInfo();
-      if (saved) {
-        document.getElementById('infoCitizenId').value = saved.citizenId || '';
-        document.getElementById('infoNameTh').value = saved.nameTh || '';
-        document.getElementById('infoNameEn').value = saved.nameEn || '';
-        document.getElementById('infoAddress').value = saved.address || '';
-        document.getElementById('infoBirthDate').value = saved.birthDate || '';
-        document.getElementById('infoIssueDate').value = saved.issueDate || '';
-        document.getElementById('infoExpiryDate').value = saved.expiryDate || '';
-        if (saved.photo) {
-          const img = document.getElementById('idInfoPhotoPreview');
-          img.src = saved.photo;
-          img.style.display = 'block';
-          document.getElementById('idInfoPhotoPlaceholder').style.display = 'none';
-        }
-        isIdInfoConfirmed = true;
-      } else {
-        isIdInfoConfirmed = false;
-      }
-      updateIdInfoEditState();
+      document.getElementById('idInfoEditMode').style.display = 'none';
+      document.getElementById('idInfoViewMode').style.display = 'flex';
+      document.getElementById('ocrHeader').classList.toggle('hidden', isIdInfoConfirmed);
+      document.getElementById('ocrEditHint').classList.toggle('hidden', isIdInfoConfirmed);
+      renderViewMode();
     }
 
     function closeIdInfoModal() {
@@ -1587,64 +1611,18 @@
       setChromeColor(document.querySelector('.main-scroll-area').style.display === 'none' ? '#f4f5f9' : '#303790');
     }
 
-    function getSavedIdInfo() {
-      try {
-        const raw = localStorage.getItem('thaid_idInfo');
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) { return null; }
-    }
-
-    function loadIdInfoFromStorage() {
-      const saved = getSavedIdInfo();
-      if (saved) {
-        isIdInfoConfirmed = true;
-      }
-    }
-
-    function handleInfoPhotoUpload(event) {
-      const file = event.target.files[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          const imageUrl = e.target.result;
-          const img = document.getElementById('idInfoPhotoPreview');
-          img.src = imageUrl;
-          img.style.display = 'block';
-          document.getElementById('idInfoPhotoPlaceholder').style.display = 'none';
-          window._tempInfoPhoto = imageUrl;
-        };
-        reader.readAsDataURL(file);
-      }
-      event.target.value = '';
-    }
-
-    function updateIdInfoEditState() {
-      const editMode = document.getElementById('idInfoEditMode');
-      const viewMode = document.getElementById('idInfoViewMode');
-      const btnClear = document.getElementById('btnClearInfo');
-
-      if (isIdInfoConfirmed) {
-        editMode.style.display = 'none';
-        viewMode.style.display = 'flex';
-        btnClear.classList.remove('hidden');
-        renderViewMode();
-      } else {
-        editMode.style.display = 'flex';
-        viewMode.style.display = 'none';
-        btnClear.classList.add('hidden');
-      }
-    }
-
     function renderViewMode() {
-      const saved = getSavedIdInfo();
-      if (!saved) return;
-
+      const saved = currentIdInfo;
       const photo = document.getElementById('viewPhoto');
       const photoPlaceholder = document.getElementById('viewPhotoPlaceholder');
       if (saved.photo) {
         photo.src = saved.photo;
         photo.style.display = 'block';
         photoPlaceholder.style.display = 'none';
+        photo.onerror = () => {
+          photo.style.display = 'none';
+          photoPlaceholder.style.display = 'flex';
+        };
       } else {
         photo.style.display = 'none';
         photoPlaceholder.style.display = 'flex';
@@ -1659,100 +1637,162 @@
       document.getElementById('viewExpiryDate').textContent = saved.expiryDate || '-';
     }
 
-    function confirmIdInfo() {
-      const citizenId = document.getElementById('infoCitizenId').value.trim();
-      const nameTh = document.getElementById('infoNameTh').value.trim();
-      const nameEn = document.getElementById('infoNameEn').value.trim();
-      const address = document.getElementById('infoAddress').value.trim();
-      const birthDate = document.getElementById('infoBirthDate').value.trim();
-      const issueDate = document.getElementById('infoIssueDate').value.trim();
-      const expiryDate = document.getElementById('infoExpiryDate').value.trim();
-      const photo = window._tempInfoPhoto || document.getElementById('idInfoPhotoPreview').src;
+    function setOcrStatus(text, isError) {
+      const box = document.getElementById('ocrStatus');
+      const span = document.getElementById('ocrStatusText');
+      box.classList.add('show');
+      box.classList.toggle('error', !!isError);
+      span.textContent = text;
+    }
+    function setOcrRaw(text) {
+      const box = document.getElementById('ocrRaw');
+      if (text) { box.textContent = text; box.classList.add('show'); }
+      else box.classList.remove('show');
+    }
 
-      const data = {
-        citizenId, nameTh, nameEn, address, birthDate, issueDate, expiryDate, photo
+    function parseIdCardText(raw) {
+      const text = (raw || '').replace(/\r/g, '');
+      const flat = text.replace(/\s+/g, ' ');
+
+      let citizenId = '';
+      const idMatch = flat.match(/(\d[\d\-\s]{10,20}\d)/);
+      if (idMatch) {
+        const digits = idMatch[1].replace(/\D/g, '');
+        if (digits.length >= 13) {
+          const d = digits.slice(0, 13);
+          citizenId = `${d[0]}-${d.slice(1,5)}-${d.slice(5,10)}-${d.slice(10,12)}-${d[12]}`;
+        }
+      }
+
+      let nameTh = '';
+      const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
+      for (const line of lines) {
+        if (/(นาย|นางสาว|นาง|เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.)/.test(line)) {
+          nameTh = line.replace(/\s+/g, ' ').trim();
+          break;
+        }
+      }
+      let nameEn = '';
+      for (const line of lines) {
+        if (/(Mr\.|Mrs\.|Miss|Master)/i.test(line)) {
+          nameEn = line.replace(/\s+/g, ' ').trim();
+          break;
+        }
+      }
+      if (!nameEn) {
+        for (const line of lines) {
+          if (/^[A-Za-z\.\s]{4,}$/.test(line) && !/^(THAILAND|DATE|OF|BIRTH)/i.test(line)) {
+            nameEn = line.trim();
+            break;
+          }
+        }
+      }
+
+      let address = '';
+      const addrLines = lines.filter(l =>
+        /(หมู่|ต\.|ตําบล|ตำบล|อ\.|อําเภอ|อำเภอ|จ\.|จังหวัด|บ้าน|เลขที่|ซอย|ถนน)/.test(l)
+      );
+      if (addrLines.length) address = addrLines.join(' ').replace(/\s+/g, ' ').trim();
+
+      const dateRe = /(\d{1,2})[\/\.\-](\d{1,2})[\/\.\-](\d{2,4})/g;
+      const dates = [];
+      let m;
+      while ((m = dateRe.exec(flat)) !== null) {
+        let [_, d, mo, y] = m;
+        if (y.length === 2) y = '25' + y;
+        dates.push(`${d.padStart(2,'0')}/${mo.padStart(2,'0')}/${y}`);
+      }
+      const birthDate  = dates[0] || '';
+      const issueDate  = dates[1] || '';
+      const expiryDate = dates[2] || '';
+
+      return { citizenId, nameTh, nameEn, address, birthDate, issueDate, expiryDate };
+    }
+
+    async function runOcrFromIdCard() {
+      const btn = document.getElementById('btnOcr');
+      const label = document.getElementById('btnOcrLabel');
+      if (typeof Tesseract === 'undefined') {
+        setOcrStatus('ไม่สามารถโหลด Tesseract.js ได้ (ตรวจสอบอินเทอร์เน็ต)', true);
+        return;
+      }
+      btn.disabled = true;
+      label.textContent = 'กำลังอ่านข้อมูล...';
+      setOcrStatus('กำลังประมวลผลรูปบัตร (อาจใช้เวลา 2-5 วินาที)...');
+      setOcrRaw('');
+
+      try {
+        // ✅ OCR อ่านจากรูปบัตรหน้าเสมอ
+        const imgSrc = HARDCODED_IMAGES.front;
+        const { data } = await Tesseract.recognize(imgSrc, 'tha+eng', {
+          logger: (m) => {
+            if (m.status === 'recognizing text') {
+              const pct = Math.round((m.progress || 0) * 100);
+              setOcrStatus(`กำลังอ่านข้อความ... ${pct}%`);
+            }
+          }
+        });
+        const raw = (data && data.text) ? data.text.trim() : '';
+        setOcrRaw(raw || '(อ่านข้อความไม่ได้)');
+
+        const parsed = parseIdCardText(raw);
+        // ✅ หลัง OCR ให้ photo ยังเป็น avatar
+        currentIdInfo = { ...currentIdInfo, ...parsed, photo: HARDCODED_IMAGES.avatar };
+        renderViewMode();
+        setOcrStatus('อ่านข้อมูลเสร็จแล้ว — ตรวจสอบและแก้ไขได้หากไม่ถูกต้อง');
+      } catch (err) {
+        console.error(err);
+        setOcrStatus('อ่านข้อมูลไม่สำเร็จ: ' + (err && err.message ? err.message : 'unknown'), true);
+      } finally {
+        btn.disabled = false;
+        label.textContent = 'อ่านข้อมูลจากรูปบัตร';
+      }
+    }
+
+    function toggleOcrEditMode() {
+      const view = document.getElementById('idInfoViewMode');
+      const edit = document.getElementById('idInfoEditMode');
+      const isView = view.style.display !== 'none';
+      if (isView) {
+        document.getElementById('editCitizenId').value  = currentIdInfo.citizenId  || '';
+        document.getElementById('editNameTh').value     = currentIdInfo.nameTh     || '';
+        document.getElementById('editNameEn').value     = currentIdInfo.nameEn     || '';
+        document.getElementById('editAddress').value    = currentIdInfo.address    || '';
+        document.getElementById('editBirthDate').value  = currentIdInfo.birthDate  || '';
+        document.getElementById('editIssueDate').value  = currentIdInfo.issueDate  || '';
+        document.getElementById('editExpiryDate').value = currentIdInfo.expiryDate || '';
+        view.style.display = 'none';
+        edit.style.display = 'flex';
+      } else {
+        view.style.display = 'flex';
+        edit.style.display = 'none';
+      }
+    }
+
+    function saveOcrEdit() {
+      currentIdInfo = {
+        ...currentIdInfo,
+        citizenId:  document.getElementById('editCitizenId').value.trim(),
+        nameTh:     document.getElementById('editNameTh').value.trim(),
+        nameEn:     document.getElementById('editNameEn').value.trim(),
+        address:    document.getElementById('editAddress').value.trim(),
+        birthDate:  document.getElementById('editBirthDate').value.trim(),
+        issueDate:  document.getElementById('editIssueDate').value.trim(),
+        expiryDate: document.getElementById('editExpiryDate').value.trim(),
+        // ✅ หลังแก้ไข ให้ photo ยังเป็น avatar
+        photo:      HARDCODED_IMAGES.avatar
       };
-
-      localStorage.setItem('thaid_idInfo', JSON.stringify(data));
       isIdInfoConfirmed = true;
-      updateIdInfoEditState();
-      alert('บันทึกข้อมูลบัตรเรียบร้อยแล้ว');
-    }
-
-    function clearIdInfo() {
-      if (confirm('คุณต้องการลบข้อมูลบัตรทั้งหมดหรือไม่?')) {
-        localStorage.removeItem('thaid_idInfo');
-        isIdInfoConfirmed = false;
-        document.getElementById('infoCitizenId').value = '';
-        document.getElementById('infoNameTh').value = '';
-        document.getElementById('infoNameEn').value = '';
-        document.getElementById('infoAddress').value = '';
-        document.getElementById('infoBirthDate').value = '';
-        document.getElementById('infoIssueDate').value = '';
-        document.getElementById('infoExpiryDate').value = '';
-        document.getElementById('idInfoPhotoPreview').src = '';
-        document.getElementById('idInfoPhotoPreview').style.display = 'none';
-        document.getElementById('idInfoPhotoPlaceholder').style.display = 'block';
-        window._tempInfoPhoto = null;
-        updateIdInfoEditState();
-        alert('ลบข้อมูลบัตรเรียบร้อยแล้ว');
-      }
-    }
-
-    function setSlotImage(type, url) {
-      const prefix = type.startsWith('banner') ? 'banner' : 'ann';
-      const n = type.slice(-1);
-      const img = document.getElementById(prefix + 'Img' + n);
-      const bg = document.getElementById(prefix + 'Bg' + n);
-      if (!img || !bg) return;
-      img.src = url;
-      img.style.display = 'block';
-      bg.style.display = 'none';
-    }
-
-    const SLOT_TYPES = ['banner1', 'banner2', 'ann1', 'ann2', 'ann3', 'ann4', 'ann5'];
-
-    function loadImagesFromStorage() {
-      const savedAvatar = localStorage.getItem('thaid_avatar');
-      const savedFront = localStorage.getItem('thaid_front');
-      const savedBack = localStorage.getItem('thaid_back');
-
-      if (savedAvatar) document.getElementById('avatarImg').style.backgroundImage = `url('${savedAvatar}')`;
-
-      if (savedFront) {
-        const img = document.getElementById('idFrontImg');
-        img.src = savedFront;
-        img.style.display = 'block';
-        document.getElementById('frontUploadPrompt').style.display = 'none';
-        hasFrontImage = true;
-      }
-
-      if (savedBack) {
-        const img = document.getElementById('idBackImg');
-        img.src = savedBack;
-        img.style.display = 'block';
-        document.getElementById('backUploadPrompt').style.display = 'none';
-        hasBackImage = true;
-      }
-
-      SLOT_TYPES.forEach(type => {
-        const saved = localStorage.getItem('thaid_' + type);
-        if (saved) setSlotImage(type, saved);
-      });
-
-      syncClones();
+      document.getElementById('ocrHeader').classList.add('hidden');
+      document.getElementById('ocrEditHint').classList.add('hidden');
+      renderViewMode();
+      toggleOcrEditMode();
     }
 
     function handleCardClick(event) {
       if (!isUnlocked) return;
       event.stopPropagation();
-      if (!isFlipped && !hasFrontImage) {
-        document.getElementById('uploadIdFront').click();
-      } else if (isFlipped && !hasBackImage) {
-        document.getElementById('uploadIdBack').click();
-      } else {
-        flipCard();
-      }
+      flipCard();
     }
 
     function showPinModal(event) {
@@ -1813,7 +1853,7 @@
     function expandCard() {
       if (!isUnlocked) return;
       if (!hasFrontImage && !hasBackImage) {
-        alert("กรุณาอัปโหลดรูปบัตรก่อนขยายครับ");
+        alert("ไม่พบรูปบัตร");
         return;
       }
       const frontSrc = document.getElementById('idFrontImg').src;
@@ -1832,47 +1872,6 @@
 
     function flipExpandedCard() {
       document.getElementById('expandedCard').classList.toggle('is-flipped');
-    }
-
-    function handleImageUpload(event, type) {
-      const file = event.target.files[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          const imageUrl = e.target.result;
-
-          if (type === 'avatar') {
-            document.getElementById('avatarImg').style.backgroundImage = `url('${imageUrl}')`;
-          } else if (type === 'front') {
-            const img = document.getElementById('idFrontImg');
-            img.src = imageUrl;
-            img.style.display = 'block';
-            document.getElementById('frontUploadPrompt').style.display = 'none';
-            hasFrontImage = true;
-          } else if (type === 'back') {
-            const img = document.getElementById('idBackImg');
-            img.src = imageUrl;
-            img.style.display = 'block';
-            document.getElementById('backUploadPrompt').style.display = 'none';
-            hasBackImage = true;
-          } else if (SLOT_TYPES.includes(type)) {
-            setSlotImage(type, imageUrl);
-          }
-
-          try { localStorage.setItem('thaid_' + type, imageUrl); } catch (err) { console.warn(err); }
-          syncClones();
-        };
-        reader.readAsDataURL(file);
-      }
-      event.target.value = '';
-    }
-
-    function resetImages() {
-      if (confirm('คุณต้องการล้างรูปภาพและข้อมูลบัตรทั้งหมดและเริ่มต้นใหม่หรือไม่?')) {
-        ['avatar', 'front', 'back', ...SLOT_TYPES].forEach(k => localStorage.removeItem('thaid_' + k));
-        localStorage.removeItem('thaid_idInfo');
-        location.reload();
-      }
     }
 
     const expandZoom = (function () {
@@ -1943,9 +1942,7 @@
           mid: toOffset((a.x + b.x) / 2, (a.y + b.y) / 2)
         };
       }
-      function handleTap() {
-        flipExpandedCard();
-      }
+      function handleTap() { flipExpandedCard(); }
       layer.addEventListener('pointerdown', e => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         try { layer.setPointerCapture(e.pointerId); } catch (_) {}
@@ -2024,10 +2021,9 @@
 
     function expandZoomReset(animate) { expandZoom.reset(!!animate); }
 
-    /* ===== หน้าบริการ (ตรวจสอบคำขอ / รับรองเอกสาร / แจ้งย้าย) ===== */
     let currentSvcId = null;
     function fillSvcUser(modal) {
-      const saved = getSavedIdInfo() || {};
+      const saved = currentIdInfo || {};
       const parts = (saved.nameTh || '').trim().split(/\s+/).filter(Boolean);
       const nameEl = modal.querySelector('[data-svc-name]');
       if (nameEl) {
@@ -2036,14 +2032,15 @@
           nameEl.appendChild(document.createTextNode(parts[0]));
           if (parts.length > 1) { nameEl.appendChild(document.createElement('br')); nameEl.appendChild(document.createTextNode(parts.slice(1).join(' '))); }
         } else {
-          nameEl.textContent = 'ยังไม่ได้กรอกข้อมูลบัตร';
+          nameEl.textContent = '-';
           nameEl.style.color = '#9ca3af';
         }
       }
       const ph = modal.querySelector('[data-svc-photo]');
       if (ph) {
-        if (saved.photo && saved.photo.length > 20) {
-          ph.style.backgroundImage = 'url("' + saved.photo + '")';
+        // ✅ หน้า ตรวจสอบคำขอ / รับรองเอกสาร / แจ้งย้ายที่อยู่ ใช้ avatar
+        if (HARDCODED_IMAGES.avatar) {
+          ph.style.backgroundImage = 'url("' + HARDCODED_IMAGES.avatar + '")';
           ph.innerHTML = '';
         } else {
           ph.style.backgroundImage = '';
@@ -2087,7 +2084,6 @@
       document.getElementById('mvStatusBox').textContent = 'กรุณาระบุเลขประจำตัวประชาชนเจ้าบ้าน (ย้ายเข้า)';
     }
 
-    /* เปลี่ยนสีพื้นหลังหลัก/theme-color ตามหน้า เพื่อไม่ให้ iOS เบลอขอบบนเป็นสีน้ำเงินในหน้าที่พื้นสว่าง */
     function setChromeColor(color) {
       document.documentElement.style.background = color;
       document.body.style.background = color;
@@ -2120,12 +2116,10 @@
     function openScan() {
       document.getElementById('page-scan').classList.add('active');
       switchScanMode('scan');
-      document.querySelector('.reset-btn').style.opacity = '0';
     }
     function closeScan() {
       document.getElementById('page-scan').classList.remove('active');
       stopCamera();
-      document.querySelector('.reset-btn').style.opacity = '1';
     }
     function switchScanMode(mode) {
       document.querySelectorAll('.scan-tab').forEach(t => t.classList.remove('active'));
@@ -2170,6 +2164,68 @@
         document.getElementById('scanVideo').srcObject = null;
       }
     }
+
+    /* =========================================================
+       Hologram Effect (วิธีที่ 3)
+       จับการเอียงโทรศัพท์ -> เรืองแสง + เปลี่ยนสี
+       ========================================================= */
+    (function initHoloEffect() {
+      const layer = document.getElementById('holoLayer');
+      if (!layer) return;
+
+      let idleTimer = null;
+      const IDLE_MS = 2500;
+
+      function resetIdle() {
+        layer.classList.remove('is-idle');
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => layer.classList.add('is-idle'), IDLE_MS);
+      }
+
+      function onOrient(e) {
+        const beta  = e.beta  || 0;
+        const gamma = e.gamma || 0;
+        const x = Math.max(-1, Math.min(1, gamma / 45));
+        const y = Math.max(-1, Math.min(1, beta  / 45));
+
+        layer.classList.add('is-active');
+        layer.style.transform = `translate(${x * 6}px, ${y * 4}px)`;
+        layer.style.opacity = (0.25 + Math.abs(x) * 0.35 + Math.abs(y) * 0.2).toFixed(2);
+        layer.style.filter = `hue-rotate(${x * 45}deg) brightness(${1 + Math.abs(y) * 0.3})`;
+
+        resetIdle();
+      }
+
+      function enable() {
+        window.addEventListener('deviceorientation', onOrient, { passive: true });
+        resetIdle();
+      }
+
+      function requestPermission() {
+        if (typeof DeviceOrientationEvent !== 'undefined' &&
+            typeof DeviceOrientationEvent.requestPermission === 'function') {
+          DeviceOrientationEvent.requestPermission()
+            .then(res => { if (res === 'granted') enable(); })
+            .catch(() => {});
+        } else {
+          enable();
+        }
+      }
+
+      const unlockBtn = document.getElementById('lockScreen');
+      if (unlockBtn) {
+        unlockBtn.addEventListener('click', requestPermission, { once: true });
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          layer.classList.remove('is-idle', 'is-active');
+          clearTimeout(idleTimer);
+        } else {
+          resetIdle();
+        }
+      });
+    })();
   </script>
 </body>
 </html>
